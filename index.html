@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1E4FA3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Colour Store">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Colour Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1EEE6; --chalk:#FFFDF9; --ink:#201D18; --ink-soft:#6B6558; --hairline:#DED7C7;
+    --cobalt:#1E4FA3; --sap:#2C7A4B; --ochre:#A8700F; --oxide:#AA3F29;
+    --shadow:0 1px 2px rgba(32,29,24,.05), 0 6px 16px rgba(32,29,24,.06);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; padding-bottom:110px;
+  }
+  button, input{ font-family:inherit; }
+  button{ cursor:pointer; }
+  button:focus-visible, input:focus-visible{ outline:2px solid var(--cobalt); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+  }
+
+  .loading-screen{ height:100vh; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); font-size:14px; }
+
+  .auth-screen{ min-height:100vh; display:none; align-items:center; justify-content:center; padding:24px; }
+  .auth-card{ width:100%; max-width:360px; background:var(--chalk); border:1px solid var(--hairline); border-radius:18px; padding:30px 22px; box-shadow:var(--shadow); }
+  .auth-card .wordmark{ text-align:center; }
+  .auth-card .subtitle{ text-align:center; }
+
+  #app{ max-width:480px; margin:0 auto; display:none; }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:flex-start; padding:26px 20px 4px; }
+  .wordmark{ font-family:'IBM Plex Mono',monospace; font-size:19px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; margin:0; }
+  .subtitle{ font-size:12.5px; color:var(--ink-soft); margin:5px 0 0; }
+  .icon-btn{ background:var(--chalk); border:1px solid var(--hairline); border-radius:10px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--ink-soft); flex:none; }
+
+  .stats-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:16px 20px 8px; }
+  .stat{ background:var(--chalk); border:1px solid var(--hairline); border-top:3px solid var(--ink); border-radius:10px; padding:10px 4px; text-align:center; }
+  .stat-new{ border-top-color:var(--sap); }
+  .stat-processing{ border-top-color:var(--ochre); }
+  .stat-finished{ border-top-color:var(--oxide); }
+  .stat-num{ font-family:'IBM Plex Mono',monospace; font-size:19px; font-weight:700; }
+  .stat-label{ font-size:9.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; margin-top:3px; }
+
+  .controls{ padding:6px 20px 10px; }
+  .search-wrap input{ width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--hairline); background:var(--chalk); font-size:14px; color:var(--ink); }
+  .filter-chips{ display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:2px; }
+  .chip{ flex:none; padding:7px 14px; border-radius:999px; border:1px solid var(--hairline); background:var(--chalk); font-size:13px; color:var(--ink-soft); white-space:nowrap; }
+  .chip-active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .list-container{ padding:4px 20px; display:flex; flex-direction:column; gap:12px; }
+
+  .card{ position:relative; display:flex; background:var(--chalk); border:1px solid var(--hairline); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); }
+  .tab{ width:6px; flex:none; }
+  .tab-new{ background:var(--sap); }
+  .tab-processing{ background:var(--ochre); }
+  .tab-finished{ background:var(--oxide); }
+  .card-body{ flex:1; padding:14px 16px; min-width:0; }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .card-name{ font-weight:600; font-size:16px; }
+
+  .stamp{ font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:4px 8px; border:1.5px solid currentColor; border-radius:4px; transform:rotate(-3deg); white-space:nowrap; flex:none; animation:stampin .22s ease-out; }
+  .stamp-new{ color:var(--sap); }
+  .stamp-processing{ color:var(--ochre); }
+  .stamp-finished{ color:var(--oxide); }
+  @keyframes stampin{ from{ transform:rotate(-9deg) scale(.85); opacity:.4; } to{ transform:rotate(-3deg) scale(1); opacity:1; } }
+
+  .ledger-row{ display:grid; grid-template-columns:repeat(4,1fr); margin:12px 0; border-top:1px solid var(--hairline); border-bottom:1px solid var(--hairline); padding:8px 0; }
+  .ledger-cell{ text-align:center; border-left:1px solid var(--hairline); }
+  .ledger-cell:first-child{ border-left:none; }
+  .ledger-num{ font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:13px; }
+  .ledger-label{ font-size:9px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em; margin-top:2px; }
+
+  .card-actions{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .act-btn{ flex:1; padding:8px 0; border-radius:10px; font-size:13px; font-weight:600; border:1px solid transparent; min-width:52px; }
+  .act-buy{ background:rgba(44,122,75,.1); color:var(--sap); }
+  .act-use{ background:rgba(168,112,15,.1); color:var(--ochre); }
+  .act-finish{ background:rgba(170,63,41,.1); color:var(--oxide); }
+  .icon-sm{ width:32px; height:32px; border-radius:10px; border:1px solid var(--hairline); background:var(--chalk); font-size:13px; color:var(--ink-soft); flex:none; }
+  .card-updated{ font-size:11px; color:var(--ink-soft); margin-top:10px; }
+
+  .empty-state{ padding:44px 24px; text-align:center; color:var(--ink-soft); font-size:14px; }
+  .empty-state .btn-primary{ margin-top:16px; display:inline-block; width:auto; padding:12px 20px; }
+
+  .activity-section{ padding:10px 20px 6px; }
+  .activity-toggle{ width:100%; display:flex; justify-content:space-between; align-items:center; background:none; border:none; padding:10px 2px; font-size:13px; font-weight:600; color:var(--ink-soft); }
+  .activity-list{ display:flex; flex-direction:column; gap:10px; padding-top:6px; }
+  .activity-item{ background:var(--chalk); border:1px solid var(--hairline); border-radius:12px; padding:10px 12px; font-size:12.5px; }
+  .activity-note{ color:var(--ink-soft); margin-top:2px; }
+  .activity-time{ color:var(--ink-soft); margin-top:4px; font-size:11px; }
+  .muted{ color:var(--ink-soft); }
+
+  .signout-row{ text-align:center; padding:14px 20px 30px; }
+  .signout-link{ background:none; border:none; color:var(--ink-soft); font-size:12.5px; text-decoration:underline; }
+
+  .fab{ position:fixed; right:20px; bottom:24px; width:56px; height:56px; border-radius:50%; background:var(--cobalt); color:#fff; font-size:28px; border:none; box-shadow:0 6px 18px rgba(30,79,163,.35); display:flex; align-items:center; justify-content:center; line-height:0; z-index:40; }
+
+  .overlay{ position:fixed; inset:0; background:rgba(20,18,15,.45); display:none; z-index:50; }
+  .overlay.open{ display:block; }
+  .sheet{ display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; background:var(--chalk); border-radius:20px 20px 0 0; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); max-height:85vh; overflow-y:auto; animation:slideup .18s ease-out; }
+  @keyframes slideup{ from{ transform:translate(-50%,16px); opacity:.6; } to{ transform:translate(-50%,0); opacity:1; } }
+  .sheet h2{ margin:0 0 14px; font-size:17px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:12.5px; color:var(--ink-soft); margin-bottom:5px; }
+  .field input{ width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--hairline); font-size:14px; }
+  .field-row{ display:flex; gap:10px; }
+  .field-row .field{ flex:1; }
+  .error-text{ color:var(--oxide); font-size:12.5px; margin:-4px 0 10px; min-height:14px; }
+  .help-text{ color:var(--ink-soft); font-size:12px; margin:-4px 0 10px; }
+  .btn-row{ display:flex; gap:10px; margin-top:6px; }
+  .btn-primary{ flex:1; padding:12px; border-radius:12px; border:none; font-size:14px; font-weight:600; color:#fff; background:var(--cobalt); }
+  .btn-secondary{ flex:1; padding:12px; border-radius:12px; border:1px solid var(--hairline); font-size:14px; font-weight:600; color:var(--ink); background:var(--chalk); }
+  .btn-buy{ background:var(--sap); }
+  .btn-use{ background:var(--ochre); }
+  .btn-finish{ background:var(--oxide); }
+</style>
+</head>
+<body>
+
+  <div id="loading" class="loading-screen">Loading your colours…</div>
+
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h1 class="wordmark">Colour Store</h1>
+      <p class="subtitle">Buy → Use → Finish</p>
+      <div class="field" style="margin-top:20px;">
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+      </div>
+      <div class="error-text" id="authError"></div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="handleSignUp()">Create account</button>
+        <button class="btn-primary" onclick="handleLogIn()">Log in</button>
+      </div>
+      <p class="help-text" style="text-align:center;margin-top:14px;">Use the same email and password on every phone to see the same colours everywhere.</p>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="topbar">
+      <div>
+        <h1 class="wordmark">Colour Store</h1>
+        <p class="subtitle">Buy → Use → Finish</p>
+      </div>
+      <button class="icon-btn" onclick="openResetModal()" aria-label="Reset data">⚙</button>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="controls">
+      <div class="search-wrap">
+        <input id="searchInput" type="text" placeholder="Search colours…" oninput="onSearchInput(this.value)">
+      </div>
+      <div class="filter-chips" id="filterChips"></div>
+    </div>
+
+    <div id="listContainer" class="list-container"></div>
+    <div id="emptyState" class="empty-state" style="display:none;"></div>
+
+    <div class="activity-section">
+      <button class="activity-toggle" onclick="toggleActivity()">
+        <span>Recent activity</span>
+        <span id="activityChevron">▾</span>
+      </button>
+      <div id="activityList" class="activity-list" style="display:none;"></div>
+    </div>
+
+    <div class="signout-row">
+      <button class="signout-link" onclick="logOut()">Log out</button>
+    </div>
+  </div>
+
+  <button class="fab" onclick="openAddModal()" aria-label="Add colour">+</button>
+
+  <div id="overlay" class="overlay" onclick="closeAllModals(event)">
+    <div id="addModal" class="sheet" onclick="event.stopPropagation()">
+      <h2>Add a colour</h2>
+      <div class="field">
+        <label>Colour name</label>
+        <input id="addName" type="text" placeholder="e.g. Ruby Red">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Unit (optional)</label>
+          <input id="addUnit" type="text" placeholder="kg, litres…">
+        </div>
+        <div class="field">
+          <label>Starting quantity</label>
+          <input id="addQty" type="number" inputmode="decimal" min="0" placeholder="0">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModalBtn()">Cancel</button>
+        <button class="btn-primary" onclick="submitAddColor()">Add colour</button>
+      </div>
+    </div>
+
+    <div id="qtyModal" class="sheet" onclick="event.stopPropagation()">
+      <h2 id="qtyTitle">Buy</h2>
+      <div class="field">
+        <label>Quantity <span id="qtyUnit"></span></label>
+        <input id="qtyInput" type="number" inputmode="decimal" min="0" placeholder="0">
+      </div>
+      <div class="help-text" id="qtyHelp"></div>
+      <div class="error-text" id="qtyError"></div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input id="qtyNote" type="text" placeholder="Supplier, order #…">
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModalBtn()">Cancel</button>
+        <button id="qtyConfirmBtn" class="btn-primary" onclick="submitQtyAction()">Buy</button>
+      </div>
+    </div>
+
+    <div id="editModal" class="sheet" onclick="event.stopPropagation()">
+      <h2>Edit colour</h2>
+      <div class="field">
+        <label>Colour name</label>
+        <input id="editName" type="text">
+      </div>
+      <div class="field">
+        <label>Unit</label>
+        <input id="editUnit" type="text" placeholder="kg, litres…">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Bought</label><input id="editBought" type="number" inputmode="decimal" min="0"></div>
+        <div class="field"><label>Using</label><input id="editProcessing" type="number" inputmode="decimal" min="0"></div>
+        <div class="field"><label>Done</label><input id="editFinished" type="number" inputmode="decimal" min="0"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModalBtn()">Cancel</button>
+        <button class="btn-primary" onclick="submitEditColor()">Save changes</button>
+      </div>
+    </div>
+
+    <div id="confirmModal" class="sheet" onclick="event.stopPropagation()">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmBody" class="help-text" style="margin-bottom:16px;"></p>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModalBtn()">Cancel</button>
+        <button id="confirmActionBtn" class="btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+<!-- ======================================================= -->
+<!-- FIREBASE: replace firebaseConfig below with your own.    -->
+<!-- See SETUP-GUIDE.md for exactly where to find these       -->
+<!-- values and how to create your free Firebase project.     -->
+<!-- ======================================================= -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-firestore-compat.min.js"></script>
+<script>
+  // STEP: Paste YOUR Firebase config here (see SETUP-GUIDE.md, Part 1, Step 5)
+  const firebaseConfig = {
+    apiKey: "REPLACE_WITH_YOUR_API_KEY",
+    authDomain: "REPLACE_WITH_YOUR_PROJECT.firebaseapp.com",
+    projectId: "REPLACE_WITH_YOUR_PROJECT_ID",
+    storageBucket: "REPLACE_WITH_YOUR_PROJECT.appspot.com",
+    messagingSenderId: "REPLACE_WITH_YOUR_SENDER_ID",
+    appId: "REPLACE_WITH_YOUR_APP_ID"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  try{ db.enablePersistence({ synchronizeTabs: true }).catch(function(e){ console.log('Persistence not enabled:', e.code); }); } catch(e){}
+
+  let state = { colors: [], activity: [] };
+  let currentUser = null;
+  let unsubscribeSnapshot = null;
+  let currentFilter = 'all';
+  let currentSearch = '';
+  let currentQtyAction = null;
+  let currentEditId = null;
+  let pendingDeleteId = null;
+  let activityExpanded = false;
+
+  function uid(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function nowISO(){ return new Date().toISOString(); }
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(s){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s];
+    });
+  }
+  function formatRelative(iso){
+    const diff = Date.now() - new Date(iso).getTime();
+    const s = Math.floor(diff/1000);
+    if (s < 60) return 'just now';
+    const m = Math.floor(s/60); if (m < 60) return m + 'm ago';
+    const h = Math.floor(m/60); if (h < 24) return h + 'h ago';
+    const d = Math.floor(h/24); if (d < 30) return d + 'd ago';
+    const mo = Math.floor(d/30); if (mo < 12) return mo + 'mo ago';
+    return Math.floor(mo/12) + 'y ago';
+  }
+  function fmtNum(n){
+    if (Number.isInteger(n)) return String(n);
+    return (Math.round(n * 100) / 100).toString();
+  }
+  function remaining(c){ return Math.max(0, c.bought - c.processing - c.finished); }
+  function statusOf(c){
+    const rem = remaining(c);
+    if (rem <= 0 && c.processing <= 0 && c.finished > 0) return 'finished';
+    if (c.processing > 0) return 'processing';
+    return 'new';
+  }
+  function statusLabel(s){ return s === 'new' ? 'New' : (s === 'processing' ? 'Processing' : 'Finished'); }
+
+  // ---------- Auth ----------
+  function showAuthError(msg){ document.getElementById('authError').textContent = msg; }
+  function friendlyAuthError(e){
+    const code = e && e.code ? e.code : '';
+    if (code.indexOf('wrong-password') !== -1 || code.indexOf('user-not-found') !== -1 || code.indexOf('invalid-credential') !== -1) return 'Email or password is incorrect.';
+    if (code.indexOf('email-already-in-use') !== -1) return 'An account with this email already exists — try Log in instead.';
+    if (code.indexOf('weak-password') !== -1) return 'Password should be at least 6 characters.';
+    if (code.indexOf('invalid-email') !== -1) return 'That email address looks invalid.';
+    if (code.indexOf('network-request-failed') !== -1) return 'No internet connection. Check your network and try again.';
+    return 'Something went wrong. Please try again.';
+  }
+  async function handleSignUp(){
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    showAuthError('');
+    if (!email || !password){ showAuthError('Enter an email and password.'); return; }
+    try{ await auth.createUserWithEmailAndPassword(email, password); }
+    catch(e){ showAuthError(friendlyAuthError(e)); }
+  }
+  async function handleLogIn(){
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    showAuthError('');
+    if (!email || !password){ showAuthError('Enter an email and password.'); return; }
+    try{ await auth.signInWithEmailAndPassword(email, password); }
+    catch(e){ showAuthError(friendlyAuthError(e)); }
+  }
+  function logOut(){
+    if (unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+    auth.signOut();
+  }
+
+  auth.onAuthStateChanged(function(user){
+    document.getElementById('loading').style.display = 'none';
+    if (user){
+      currentUser = user;
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('authEmail').value = '';
+      document.getElementById('authPassword').value = '';
+      subscribeToData();
+    } else {
+      currentUser = null;
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+    }
+  });
+
+  function subscribeToData(){
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+    unsubscribeSnapshot = db.collection('colourStores').doc(currentUser.uid).onSnapshot(function(docSnap){
+      if (docSnap.exists){
+        const data = docSnap.data();
+        state.colors = data.colors || [];
+        state.activity = data.activity || [];
+      } else {
+        state = { colors: [], activity: [] };
+      }
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      renderAll();
+    }, function(err){
+      console.error('Sync error', err);
+    });
+  }
+  async function saveState(){
+    try{
+      await db.collection('colourStores').doc(currentUser.uid).set(state);
+    } catch(e){
+      console.error('Failed to save', e);
+      alert('Could not save your changes. Check your connection and try again.');
+    }
+  }
+
+  function addActivity(colorName, type, qty, unit, note){
+    state.activity.unshift({
+      id: uid('a_'), colorName: colorName, type: type,
+      qty: qty || null, unit: unit || '', note: note || '', at: nowISO()
+    });
+    if (state.activity.length > 200) state.activity.length = 200;
+  }
+
+  // ---------- Rendering ----------
+  function renderStats(){
+    const total = state.colors.length;
+    const counts = { new:0, processing:0, finished:0 };
+    state.colors.forEach(function(c){ counts[statusOf(c)]++; });
+    document.getElementById('statsRow').innerHTML =
+      '<div class="stat"><div class="stat-num">' + total + '</div><div class="stat-label">Total</div></div>' +
+      '<div class="stat stat-new"><div class="stat-num">' + counts.new + '</div><div class="stat-label">New</div></div>' +
+      '<div class="stat stat-processing"><div class="stat-num">' + counts.processing + '</div><div class="stat-label">Processing</div></div>' +
+      '<div class="stat stat-finished"><div class="stat-num">' + counts.finished + '</div><div class="stat-label">Finished</div></div>';
+  }
+
+  function renderFilterChips(){
+    const options = [['all','All'],['new','New'],['processing','Processing'],['finished','Finished']];
+    document.getElementById('filterChips').innerHTML = options.map(function(opt){
+      const val = opt[0], label = opt[1];
+      return '<button class="chip ' + (currentFilter === val ? 'chip-active' : '') + '" onclick="setFilter(\'' + val + '\')">' + label + '</button>';
+    }).join('');
+  }
+
+  function setFilter(val){ currentFilter = val; renderAll(); }
+  function onSearchInput(val){ currentSearch = val.toLowerCase(); renderList(); }
+
+  function renderList(){
+    let list = state.colors.slice().sort(function(a,b){ return new Date(b.updatedAt) - new Date(a.updatedAt); });
+    if (currentFilter !== 'all') list = list.filter(function(c){ return statusOf(c) === currentFilter; });
+    if (currentSearch) list = list.filter(function(c){ return c.name.toLowerCase().indexOf(currentSearch) !== -1; });
+
+    const container = document.getElementById('listContainer');
+    const empty = document.getElementById('emptyState');
+
+    if (list.length === 0){
+      container.innerHTML = '';
+      empty.style.display = 'block';
+      if (state.colors.length === 0){
+        empty.innerHTML = '<p>No colours yet. Add your first one to start tracking stock.</p><button class="btn-primary" onclick="openAddModal()">Add your first colour</button>';
+      } else {
+        empty.innerHTML = '<p>No colours match your search or filter.</p>';
+      }
+      return;
+    }
+    empty.style.display = 'none';
+
+    container.innerHTML = list.map(function(c){
+      const rem = remaining(c);
+      const st = statusOf(c);
+      const unit = c.unit ? (' ' + escapeHtml(c.unit)) : '';
+      return '' +
+        '<div class="card">' +
+          '<div class="tab tab-' + st + '"></div>' +
+          '<div class="card-body">' +
+            '<div class="card-top">' +
+              '<div class="card-name">' + escapeHtml(c.name) + '</div>' +
+              '<div class="stamp stamp-' + st + '">' + statusLabel(st) + '</div>' +
+            '</div>' +
+            '<div class="ledger-row">' +
+              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.bought) + unit + '</div><div class="ledger-label">Bought</div></div>' +
+              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.processing) + unit + '</div><div class="ledger-label">Using</div></div>' +
+              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.finished) + unit + '</div><div class="ledger-label">Done</div></div>' +
+              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(rem) + unit + '</div><div class="ledger-label">Left</div></div>' +
+            '</div>' +
+            '<div class="card-actions">' +
+              '<button class="act-btn act-buy" onclick="openQtyModal(\'' + c.id + '\',\'buy\')">+ Buy</button>' +
+              '<button class="act-btn act-use" onclick="openQtyModal(\'' + c.id + '\',\'use\')">Use</button>' +
+              '<button class="act-btn act-finish" onclick="openQtyModal(\'' + c.id + '\',\'finish\')">Finish</button>' +
+              '<button class="icon-sm" onclick="openEditModal(\'' + c.id + '\')" aria-label="Edit">✎</button>' +
+              '<button class="icon-sm" onclick="openDeleteConfirm(\'' + c.id + '\')" aria-label="Delete">🗑</button>' +
+            '</div>' +
+            '<div class="card-updated">Updated ' + formatRelative(c.updatedAt) + '</div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderActivity(){
+    const list = document.getElementById('activityList');
+    if (state.activity.length === 0){
+      list.innerHTML = '<p class="muted">No activity yet.</p>';
+      return;
+    }
+    const verbs = { buy:'Bought', use:'Used', finish:'Finished', add:'Added', edit:'Edited', delete:'Deleted' };
+    list.innerHTML = state.activity.slice(0,20).map(function(a){
+      const verb = verbs[a.type] || a.type;
+      const qtyStr = a.qty ? (' ' + fmtNum(a.qty) + (a.unit ? (' ' + a.unit) : '')) : '';
+      return '<div class="activity-item">' +
+        '<div><strong>' + escapeHtml(a.colorName) + '</strong> — ' + verb + qtyStr + '</div>' +
+        (a.note ? ('<div class="activity-note">' + escapeHtml(a.note) + '</div>') : '') +
+        '<div class="activity-time">' + formatRelative(a.at) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function toggleActivity(){
+    activityExpanded = !activityExpanded;
+    document.getElementById('activityList').style.display = activityExpanded ? 'block' : 'none';
+    document.getElementById('activityChevron').textContent = activityExpanded ? '▴' : '▾';
+    if (activityExpanded) renderActivity();
+  }
+
+  function renderAll(){
+    renderStats();
+    renderFilterChips();
+    renderList();
+    if (activityExpanded) renderActivity();
+  }
+
+  // ---------- Modals ----------
+  function showOverlay(modalId){
+    document.getElementById('overlay').classList.add('open');
+    ['addModal','qtyModal','editModal','confirmModal'].forEach(function(id){
+      document.getElementById(id).style.display = (id === modalId) ? 'block' : 'none';
+    });
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModals(){
+    document.getElementById('overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function closeModalBtn(){ closeModals(); }
+  function closeAllModals(e){
+    if (e && e.target.id !== 'overlay') return;
+    closeModals();
+  }
+
+  function openAddModal(){
+    document.getElementById('addName').value = '';
+    document.getElementById('addUnit').value = '';
+    document.getElementById('addQty').value = '';
+    showOverlay('addModal');
+  }
+  async function submitAddColor(){
+    const name = document.getElementById('addName').value.trim();
+    if (!name){ alert('Please enter a colour name.'); return; }
+    const unit = document.getElementById('addUnit').value.trim();
+    const qty = Math.max(0, parseFloat(document.getElementById('addQty').value) || 0);
+    const color = { id: uid('c_'), name: name, unit: unit, bought: qty, processing: 0, finished: 0, createdAt: nowISO(), updatedAt: nowISO() };
+    state.colors.push(color);
+    addActivity(name, 'add', qty || null, unit, '');
+    closeModalBtn();
+    await saveState();
+  }
+
+  function openQtyModal(colorId, type){
+    currentQtyAction = { colorId: colorId, type: type };
+    const c = state.colors.find(function(x){ return x.id === colorId; });
+    const titles = { buy:'Buy', use:'Use', finish:'Finish' };
+    document.getElementById('qtyTitle').textContent = titles[type] + ' — ' + c.name;
+    document.getElementById('qtyInput').value = '';
+    document.getElementById('qtyNote').value = '';
+    document.getElementById('qtyError').textContent = '';
+    document.getElementById('qtyUnit').textContent = c.unit || '';
+    let helpText = '';
+    if (type === 'use') helpText = 'Available: ' + fmtNum(remaining(c)) + (c.unit ? (' ' + c.unit) : '');
+    if (type === 'finish') helpText = 'Not yet finished: ' + fmtNum(c.bought - c.finished) + (c.unit ? (' ' + c.unit) : '');
+    document.getElementById('qtyHelp').textContent = helpText;
+    const btn = document.getElementById('qtyConfirmBtn');
+    btn.className = 'btn-primary btn-' + type;
+    btn.textContent = titles[type];
+    showOverlay('qtyModal');
+  }
+  async function submitQtyAction(){
+    const colorId = currentQtyAction.colorId, type = currentQtyAction.type;
+    const c = state.colors.find(function(x){ return x.id === colorId; });
+    const qty = parseFloat(document.getElementById('qtyInput').value);
+    const note = document.getElementById('qtyNote').value.trim();
+    const errEl = document.getElementById('qtyError');
+    if (!qty || qty <= 0){ errEl.textContent = 'Enter a quantity greater than 0.'; return; }
+    if (type === 'use' && qty > remaining(c) + 1e-9){
+      errEl.textContent = 'Only ' + fmtNum(remaining(c)) + (c.unit ? (' ' + c.unit) : '') + ' available.'; return;
+    }
+    if (type === 'finish' && qty > (c.bought - c.finished) + 1e-9){
+      errEl.textContent = 'Only ' + fmtNum(c.bought - c.finished) + (c.unit ? (' ' + c.unit) : '') + ' left to finish.'; return;
+    }
+    if (type === 'buy'){ c.bought += qty; }
+    else if (type === 'use'){ c.processing += qty; }
+    else if (type === 'finish'){
+      const fromProcessing = Math.min(qty, c.processing);
+      c.processing -= fromProcessing;
+      c.finished += qty;
+    }
+    c.updatedAt = nowISO();
+    addActivity(c.name, type, qty, c.unit, note);
+    closeModalBtn();
+    await saveState();
+  }
+
+  function openEditModal(colorId){
+    currentEditId = colorId;
+    const c = state.colors.find(function(x){ return x.id === colorId; });
+    document.getElementById('editName').value = c.name;
+    document.getElementById('editUnit').value = c.unit || '';
+    document.getElementById('editBought').value = c.bought;
+    document.getElementById('editProcessing').value = c.processing;
+    document.getElementById('editFinished').value = c.finished;
+    showOverlay('editModal');
+  }
+  async function submitEditColor(){
+    const c = state.colors.find(function(x){ return x.id === currentEditId; });
+    const name = document.getElementById('editName').value.trim();
+    if (!name){ alert('Please enter a colour name.'); return; }
+    c.name = name;
+    c.unit = document.getElementById('editUnit').value.trim();
+    c.bought = Math.max(0, parseFloat(document.getElementById('editBought').value) || 0);
+    c.processing = Math.max(0, parseFloat(document.getElementById('editProcessing').value) || 0);
+    c.finished = Math.max(0, parseFloat(document.getElementById('editFinished').value) || 0);
+    c.updatedAt = nowISO();
+    addActivity(c.name, 'edit', null, '', 'Details updated');
+    closeModalBtn();
+    await saveState();
+  }
+
+  function openDeleteConfirm(colorId){
+    pendingDeleteId = colorId;
+    const c = state.colors.find(function(x){ return x.id === colorId; });
+    document.getElementById('confirmTitle').textContent = 'Delete "' + c.name + '"?';
+    document.getElementById('confirmBody').textContent = "This removes it from your list. This can't be undone.";
+    const btn = document.getElementById('confirmActionBtn');
+    btn.onclick = performDelete;
+    btn.textContent = 'Delete';
+    btn.className = 'btn-primary btn-finish';
+    showOverlay('confirmModal');
+  }
+  async function performDelete(){
+    const c = state.colors.find(function(x){ return x.id === pendingDeleteId; });
+    state.colors = state.colors.filter(function(x){ return x.id !== pendingDeleteId; });
+    if (c) addActivity(c.name, 'delete', null, '', '');
+    closeModalBtn();
+    await saveState();
+  }
+
+  function openResetModal(){
+    document.getElementById('confirmTitle').textContent = 'Reset all data?';
+    document.getElementById('confirmBody').textContent = "This permanently deletes every colour and activity entry. This can't be undone.";
+    const btn = document.getElementById('confirmActionBtn');
+    btn.onclick = performReset;
+    btn.textContent = 'Reset everything';
+    btn.className = 'btn-primary btn-finish';
+    showOverlay('confirmModal');
+  }
+  async function performReset(){
+    state = { colors: [], activity: [] };
+    closeModalBtn();
+    await saveState();
+  }
+
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./service-worker.js').catch(function(e){ console.log('SW registration failed', e); });
+    });
+  }
+</script>
+</body>
+</html>
