@@ -318,11 +318,18 @@
   }
   function remaining(c){ return Math.max(0, c.bought - c.processing - c.finished); }
   function statusOf(c){
-    const rem = remaining(c);
-    if (rem <= 0 && c.processing <= 0 && c.finished > 0) return 'finished';
-    if (c.processing > 0) return 'processing';
-    return 'new';
-  }
+    const available = remaining(c);
+
+    if (c.processing > 0){
+        return "processing";
+    }
+
+    if (available <= 0){
+        return "finished";
+    }
+
+    return "new";
+}
   function statusLabel(s){ return s === 'new' ? 'New' : (s === 'processing' ? 'Processing' : 'Finished'); }
 
   // ---------- Auth ----------
@@ -419,7 +426,12 @@
   }
 
   function renderFilterChips(){
-    const options = [['all','All'],['new','New'],['processing','Processing'],['finished','Finished']];
+    const options = [
+    ['all','All'],
+    ['new','Available'],
+    ['processing','Processing'],
+    ['finished','Need to Buy']
+];
     document.getElementById('filterChips').innerHTML = options.map(function(opt){
       const val = opt[0], label = opt[1];
       return '<button class="chip ' + (currentFilter === val ? 'chip-active' : '') + '" onclick="setFilter(\'' + val + '\')">' + label + '</button>';
@@ -465,7 +477,7 @@
               '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.bought) + unit + '</div><div class="ledger-label">Bought</div></div>' +
               '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.processing) + unit + '</div><div class="ledger-label">Using</div></div>' +
               '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(c.finished) + unit + '</div><div class="ledger-label">Done</div></div>' +
-              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(rem) + unit + '</div><div class="ledger-label">Left</div></div>' +
+              '<div class="ledger-cell"><div class="ledger-num">' + fmtNum(rem) + unit + '</div><div class="ledger-label">Available</div></div>' +
             '</div>' +
             '<div class="card-actions">' +
               '<button class="act-btn act-buy" onclick="openQtyModal(\'' + c.id + '\',\'buy\')">+ Buy</button>' +
